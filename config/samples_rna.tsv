@@ -1,0 +1,7 @@
+sample	condition	run
+wt_sample1	WT	ERR458493
+wt_sample2	WT	ERR458494
+wt_sample3	WT	ERR458495
+mu_sample1	snf2	ERR458500
+mu_sample2	snf2	ERR458501
+mu_sample3	snf2	ERR458502

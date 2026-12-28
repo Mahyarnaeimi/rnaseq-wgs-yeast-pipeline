@@ -1,0 +1,15 @@
+Status	work/rna/bam/wt_sample1.bam	work/rna/bam/wt_sample2.bam	work/rna/bam/wt_sample3.bam	work/rna/bam/mu_sample1.bam	work/rna/bam/mu_sample2.bam	work/rna/bam/mu_sample3.bam
+Assigned	839266	826562	817700	1476515	1464971	1452118
+Unassigned_Unmapped	36968	36216	36026	48089	46639	45914
+Unassigned_Read_Type	0	0	0	0	0	0
+Unassigned_Singleton	0	0	0	0	0	0
+Unassigned_MappingQuality	0	0	0	0	0	0
+Unassigned_Chimera	0	0	0	0	0	0
+Unassigned_FragmentLength	0	0	0	0	0	0
+Unassigned_Duplicate	0	0	0	0	0	0
+Unassigned_MultiMapping	291923	288462	285671	367897	367323	363048
+Unassigned_Secondary	0	0	0	0	0	0
+Unassigned_NonSplit	0	0	0	0	0	0
+Unassigned_NoFeatures	35576	35009	34967	113615	113574	112438
+Unassigned_Overlapping_Length	0	0	0	0	0	0
+Unassigned_Ambiguity	60664	60209	58942	92253	90829	90021

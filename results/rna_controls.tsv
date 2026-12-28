@@ -1,0 +1,13 @@
+gene	sample	condition	cpm	raw_count
+SNF2 (YOR290C)	wt_sample1	WT	176.34	148
+SNF2 (YOR290C)	wt_sample2	WT	173.01	143
+SNF2 (YOR290C)	wt_sample3	WT	157.76	129
+SNF2 (YOR290C)	mu_sample1	snf2	0.00	0
+SNF2 (YOR290C)	mu_sample2	snf2	0.00	0
+SNF2 (YOR290C)	mu_sample3	snf2	0.69	1
+ACT1 (YFL039C)	wt_sample1	WT	2512.91	2109
+ACT1 (YFL039C)	wt_sample2	WT	2702.76	2234
+ACT1 (YFL039C)	wt_sample3	WT	2496.03	2041
+ACT1 (YFL039C)	mu_sample1	snf2	2722.63	4020
+ACT1 (YFL039C)	mu_sample2	snf2	2690.84	3942
+ACT1 (YFL039C)	mu_sample3	snf2	2670.58	3878

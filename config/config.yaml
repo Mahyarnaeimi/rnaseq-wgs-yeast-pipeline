@@ -1,0 +1,16 @@
+reference:
+  species: Saccharomyces cerevisiae
+  assembly: R64-1-1
+  ensembl_release: 116
+  fasta: Saccharomyces_cerevisiae.R64-1-1.dna.toplevel.fa
+  gtf: Saccharomyces_cerevisiae.R64-1-1.63.gtf.gz
+
+rna:
+  study: PRJEB5348
+  layout: single
+  strandedness: unstranded
+
+dna:
+  study: PRJNA257354
+  layout: paired
+  ploidy: 1          # S288C-derived laboratory strain; see README

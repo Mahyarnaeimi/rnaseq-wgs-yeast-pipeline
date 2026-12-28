@@ -1,0 +1,13 @@
+# Raw reads, reference and all alignment intermediates. These are downloaded
+# and rebuilt by scripts/01_download.sh; nothing here belongs in git.
+data/
+ref/
+work/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Snakemake's own bookkeeping
+.snakemake/

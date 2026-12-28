@@ -1,0 +1,20 @@
+# conda env create -f environment.yml && conda activate ngs-yeast
+#
+# The pinned versions are the ones this pipeline was run with. All of these
+# are also in the Debian and Ubuntu archives, which is how they were installed
+# here: apt-get install samtools bcftools bwa hisat2 fastp subread seqtk
+name: ngs-yeast
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - fastp=0.23.4
+  - hisat2=2.2.1
+  - bwa=0.7.17
+  - samtools=1.19.2
+  - bcftools=1.19
+  - subread=2.0.6
+  - seqtk=1.4
+  - snakemake=9.*
+  - matplotlib=3.*
