@@ -36,7 +36,9 @@ rule all:
         expand("results/{s}.filtered.vcf.gz", s=DNA),
         expand("results/{s}.haploid.filtered.vcf.gz", s=DNA),
         "figures/01_rna_qc_and_control.png",
-        "figures/02_dna_ploidy_and_mapping.png"
+        "figures/02_dna_ploidy_and_mapping.png",
+        "results/rna_differential_expression.tsv",
+        "figures/03_de_pca_and_volcano.png"
 
 
 # --------------------------------------------------------------- references
@@ -199,6 +201,19 @@ rule rename_diploid:
         "cp {input} {output} && bcftools index -f {output} && "
         "cp results/{wildcards.sample}.diploid.stats.txt "
         "results/{wildcards.sample}.filtered.stats.txt"
+
+
+rule differential_expression:
+    # Counts to a tested gene list. Kept separate from rna_count because it is
+    # the only step that needs R, and because the count matrix is the natural
+    # handover point between the pipeline and an analysis.
+    input: "results/rna_gene_counts.tsv"
+    output:
+        tsv="results/rna_differential_expression.tsv",
+        top="results/rna_de_top25.tsv",
+        fig="figures/03_de_pca_and_volcano.png"
+    log: "work/rna/logs/deseq2.log"
+    shell: "Rscript scripts/05_differential_expression.R > {log} 2>&1"
 
 
 # ----------------------------------------------------------------- summary

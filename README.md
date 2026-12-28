@@ -16,7 +16,8 @@ yeast genome is 12 Mb rather than 3 Gb.
 | alignment | HISAT2, splice-aware | BWA-MEM |
 | post-processing | sort, index | fixmate, sort, markdup |
 | quantification | featureCounts | bcftools mpileup and call |
-| output | gene count matrix | filtered VCF |
+| analysis | DESeq2 | |
+| output | tested gene list | filtered VCF |
 | formats touched | FASTQ, SAM/BAM, GTF | FASTQ, SAM/BAM, VCF |
 
 HISAT2 is used rather than STAR for a practical reason: its memory footprint
@@ -103,6 +104,38 @@ control like this, and most published ones do not show theirs.
 
 ![RNA arm quality control and the SNF2 control](figures/01_rna_qc_and_control.png)
 
+### Differential expression
+
+DESeq2 rather than a t-test per gene, because counts are not normal and a
+gene's variance depends on its mean. DESeq2 models counts as negative
+binomial, estimates each gene's dispersion, then shrinks those estimates
+toward a fitted trend. With three replicates a per-gene variance estimate is
+far too noisy on its own; borrowing strength across thousands of genes is what
+makes the test usable at this sample size.
+
+Genes with fewer than 10 reads in at least 3 samples are dropped first, which
+leaves 5,473 of 7,127. Of those, 2,026 are significant at an adjusted p below
+0.05, 1,234 down and 792 up, and 358 move by more than twofold.
+
+Thirty-seven percent of the transcriptome moving looks implausible until you
+remember what was deleted. `SNF2` is the ATPase of the SWI/SNF chromatin
+remodelling complex, so losing it changes the accessibility of promoters
+across the genome. The replicate study this data comes from reports the same
+scale of response.
+
+**The deleted gene ranks first.** `SNF2` has a shrunken log2 fold change of
+-5.87 at an adjusted p of 1.6e-15, and it is the single most depleted gene of
+all 5,473 tested. Not merely significant: rank 1 by effect size. The first
+principal component of the variance-stabilised counts carries 97% of the
+variance and separates the two groups cleanly.
+
+![PCA and volcano plot](figures/03_de_pca_and_volcano.png)
+
+Fold changes are shrunk before ranking, because the raw log2 fold change of a
+low-count gene is wildly overestimated. The script prefers `apeglm` and falls
+back to DESeq2's normal prior when it is not installed, reporting which it
+used; the numbers above are from the normal prior.
+
 ## DNA arm results, and a wrong default
 
 `bcftools call` assumes diploid unless told otherwise. S288C laboratory strains
@@ -140,8 +173,11 @@ most common way a clean-looking VCF misleads.
 **One organism, small genome.** Every runtime here is a yeast runtime. The
 commands transfer to a human genome; the resource requirements do not.
 
-**No differential expression.** The RNA arm stops at the count matrix, which
-is where this repository is aimed. DESeq2 or edgeR would be the next step.
+**No functional interpretation.** The RNA arm produces a tested gene list and
+stops. What those 2,026 genes do, and whether they are enriched for anything,
+needs GO or KEGG analysis that is not here. The variants are likewise
+unannotated: there is no VEP or SnpEff step, so the VCF says where the
+variants are and not what they hit.
 
 **Variant calling is not validated against truth.** There is no benchmark
 callset for this strain here, so precision and recall are unknown. The
@@ -168,10 +204,13 @@ scripts/
   02_rna_align_count.sh        RNA arm
   03_dna_align_call.sh         DNA arm
   04_summarise.py              tables and figures
+  05_differential_expression.R DESeq2, snf2 against wild type
 results/
   rna_gene_counts.tsv          7,127 genes x 6 samples
   rna_qc_summary.tsv           per-sample trimming, alignment, assignment
   rna_controls.tsv             SNF2 and ACT1
+  rna_differential_expression.tsv   5,473 genes tested
+  rna_de_top25.tsv             the strongest 25
   dna_variant_summary.tsv      diploid against haploid calling
   yGR1645.filtered.vcf.gz      default diploid calling
   yGR1645.haploid.filtered.vcf.gz
@@ -188,6 +227,8 @@ environment.yml
 - Schurch N.J. *et al.* How many biological replicates are needed in an RNA-seq
   experiment and which differential expression tool should you use? *RNA*
   22(6), 2016.
+- Love M.I., Huber W., Anders S. Moderated estimation of fold change and
+  dispersion for RNA-seq data with DESeq2. *Genome Biology* 15, 2014.
 - Kim D., Langmead B., Salzberg S.L. HISAT: a fast spliced aligner with low
   memory requirements. *Nature Methods* 12, 2015.
 - Li H., Durbin R. Fast and accurate short read alignment with
