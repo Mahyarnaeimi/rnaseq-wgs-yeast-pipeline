@@ -158,15 +158,88 @@ mismapped fraction.
 Setting `--ploidy 1` removes 121 of the 347 calls.
 
 **What the fix does not remove.** Chromosome I is 230 kb of a 12.1 Mb genome,
-1.9%, and carries 22% of the calls under either calling: more than a
-tenfold enrichment that survives the ploidy correction. Yeast subtelomeres are dense
-with repeated gene families, and chromosome I is small and almost all
-subtelomere. Removing that would need a mappability mask or a blacklist of
-problem regions, which this pipeline does not have. The enrichment is reported
-rather than hidden, because a variant list from repeat-rich regions is the
-most common way a clean-looking VCF misleads.
+1.9%, and carries 22% of the calls under either calling: more than a tenfold
+enrichment that survives the ploidy correction.
+
+The first explanation reached for was mismapping: yeast subtelomeres are dense
+with repeated gene families, chromosome I is small and largely subtelomeric,
+so reads from elsewhere might pile up there and generate spurious calls. The
+benchmark below was built partly to test that, and **it does not support it.**
+With nothing planted on chromosome I, the pipeline called nothing there, and
+of 3,494,036 reads passing the MAPQ 20 threshold only 16 landed on the wrong
+contig, none of them on chromosome I.
+
+So mismapping of reads that match the reference does not happen at this
+threshold, and cannot be what produces the enrichment. What the simulation
+does not reproduce is divergence: the simulated sample is the reference plus
+2,198 planted changes, whereas a real strain differs from S288C substantially,
+and it differs most in exactly the subtelomeric regions that make up much of
+chromosome I. That leaves two explanations the benchmark cannot separate.
+The enrichment may be genuine variation concentrated where real strains
+actually diverge, or mismapping that only begins once reads stop matching the
+reference. Telling them apart needs the real reads examined by region and
+mapping quality, which is not done here. The enrichment is reported rather
+than hidden either way.
 
 ![Allele fractions and the chromosome I enrichment](figures/02_dna_ploidy_and_mapping.png)
+
+## Benchmark: what the DNA arm actually gets right
+
+The RNA arm has a positive control, the deleted gene that must vanish and
+does. The DNA arm had none: it produced 226 variants with no way to say
+whether they were correct. A variant list nobody can check is not evidence
+that a caller works.
+
+The fix is to build data whose answer is known. `scripts/06_simulate_truth_set.py`
+plants 2,198 variants into the reference at recorded positions, 1,998 single
+base substitutions and 200 insertions and deletions of 1 to 10 bases, then
+simulates 1.8 million read pairs at 30x from the altered genome. Chromosome I
+and the mitochondrial genome are deliberately left untouched, so any call
+there is a false positive by construction.
+
+The reads then go through the DNA arm with nothing changed. `03_dna_align_call.sh`
+takes the sample name and paths from the environment, so the benchmark runs
+the same code as the real sample rather than a copy of it.
+
+| filter | class | recall | precision |
+|:--|:--|--:|--:|
+| none | SNV | 97.90% | 99.90% |
+| none | indel | 95.50% | 100.00% |
+| none | all | 97.68% | 99.91% |
+| QUAL 30, DP 10 | SNV | 97.05% | 100.00% |
+| QUAL 30, DP 10 | indel | 95.00% | 100.00% |
+| QUAL 30, DP 10 | all | **96.86%** | **100.00%** |
+
+Indels are recovered a little less often than substitutions, which is
+expected: an indel has to survive alignment before it can be called, and reads
+spanning one carry a gap the aligner may place slightly differently.
+
+**The filter costs more than it gains here.** It removes 2 false positives and
+18 true ones. On this data the conventional `QUAL>=30 && INFO/DP>=10` is
+stricter than it needs to be, and that is worth knowing: on the real sample the
+same filter removed 54% of calls, which cannot be read as removing 54% noise.
+The thresholds stay as they are, because they are the conventional starting
+point and the benchmark is what tells you the price.
+
+**What the benchmark does not say.** The simulator models uniform coverage, a
+fragment length distribution, and a per base error rate that worsens along the
+read in step with the quality string it writes. It does not model PCR
+duplicates, GC bias, adapter contamination, instrument specific error
+patterns, or any divergence between sample and reference beyond the planted
+sites. These numbers are therefore a ceiling on accuracy, not a prediction of
+accuracy on real data.
+
+```
+scripts/06_simulate_truth_set.py     plant variants, simulate reads
+scripts/07_benchmark_calls.sh        normalise, intersect, score
+results/benchmark_truth.vcf          the planted answer
+results/benchmark_metrics.tsv        recall and precision by class
+results/benchmark_mismapping.tsv     reads landing on the wrong contig
+```
+
+Comparing two VCFs is not a text diff, because the same indel can be written
+more than one way. Both files are passed through `bcftools norm` to left align
+indels and split multiallelic records before `bcftools isec` intersects them.
 
 ## Limits
 

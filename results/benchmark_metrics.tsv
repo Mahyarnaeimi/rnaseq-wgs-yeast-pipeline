@@ -1,0 +1,9 @@
+filter	class	true_positive	false_negative	false_positive	recall_pct	precision_pct
+raw	SNV	1956	42	2	97.90	99.90
+raw	DEL	97	5	0	95.10	100.00
+raw	INS	94	4	0	95.92	100.00
+raw	ALL	2147	51	2	97.68	99.91
+filtered	SNV	1939	59	0	97.05	100.00
+filtered	DEL	97	5	0	95.10	100.00
+filtered	INS	93	5	0	94.90	100.00
+filtered	ALL	2129	69	0	96.86	100.00

@@ -11,3 +11,9 @@ __pycache__/
 
 # Snakemake's own bookkeeping
 .snakemake/
+
+# Benchmark outputs that scripts/06 and 07 regenerate. The truth VCF itself is
+# tracked as plain text because it is the answer key; its index is not.
+results/benchmark_truth.vcf.gz
+results/benchmark_truth.vcf.gz.csi
+results/sim.*

@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # DNA arm: paired FASTQ -> BAM -> VCF
+#
+# SAMPLE, IN_DIR, WORK_DIR and PLOIDY_FLAG can be overridden from the
+# environment so the simulated benchmark in scripts/07 runs this exact code
+# path rather than a copy of it. Defaults reproduce the real sample.
 # Layer 1 (fastp, BWA-MEM, samtools) and layer 2 (bcftools variant calling).
 set -euo pipefail
 
 BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REF="$BASE/ref"
-IN="$BASE/data/dna"
-WORK="$BASE/work/dna"
+IN="${IN_DIR:-$BASE/data/dna}"
+WORK="${WORK_DIR:-$BASE/work/dna}"
 RES="$BASE/results"
 THREADS="${THREADS:-2}"
 FA="$REF/Saccharomyces_cerevisiae.R64-1-1.dna.toplevel.fa"
-S=yGR1645
+S="${SAMPLE:-yGR1645}"
 
 mkdir -p "$WORK/trimmed" "$WORK/bam" "$WORK/qc" "$WORK/logs" "$RES"
 
@@ -65,7 +69,7 @@ bcftools mpileup \
     -q 20 -Q 20 \
     "$WORK/bam/$S.bam" \
     2> "$WORK/logs/$S.mpileup.log" \
-| bcftools call -mv --threads "$THREADS" -Oz -o "$WORK/$S.raw.vcf.gz"
+| bcftools call -mv ${PLOIDY_FLAG:-} --threads "$THREADS" -Oz -o "$WORK/$S.raw.vcf.gz"
 bcftools index "$WORK/$S.raw.vcf.gz"
 
 # A minimum depth of 10 and quality of 30 removes most of what a caller emits
