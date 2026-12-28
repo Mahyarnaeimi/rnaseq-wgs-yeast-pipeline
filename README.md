@@ -8,11 +8,6 @@ The RNA arm takes raw reads to a gene count matrix. The DNA arm takes raw
 reads to a filtered VCF. Both run on a laptop in a few minutes, because the
 yeast genome is 12 Mb rather than 3 Gb.
 
-This is the upstream half of my
-[GDSC drug-response project](https://github.com/Mahyarnaeimi/GDSC-drug-response-prediction),
-which starts from an expression matrix somebody else produced. Here that
-matrix is produced instead.
-
 ## What each arm does
 
 | | RNA arm | DNA arm |
