@@ -168,9 +168,60 @@ replaces it.
 
 ![Allele fractions and the chromosome I enrichment](figures/02_dna_ploidy_and_mapping.png)
 
+## Benchmark: what the DNA arm actually gets right
+
+The RNA arm has a positive control, the deleted gene that must vanish and
+does. The DNA arm had none: it produced 226 variants with no way to say
+whether they were correct. A variant list nobody can check is not evidence
+that a caller works.
+
+The fix is to build data whose answer is known. `scripts/06_simulate_truth_set.py`
+plants 2,198 variants into the reference at recorded positions, 1,998 single
+base substitutions and 200 insertions and deletions of 1 to 10 bases, then
+simulates 1.8 million read pairs at 30x from the altered genome. Chromosome I
+and the mitochondrial genome are deliberately left untouched, so any call
+there is a false positive by construction.
+
+The reads then go through the DNA arm with nothing changed. `03_dna_align_call.sh`
+takes the sample name and paths from the environment, so the benchmark runs
+the same code as the real sample rather than a copy of it.
+
+| filter | class | recall | precision |
+|:--|:--|--:|--:|
+| none | SNV | 97.90% | 99.90% |
+| none | indel | 95.50% | 100.00% |
+| none | all | 97.68% | 99.91% |
+| QUAL 30, DP 10 | SNV | 97.05% | 100.00% |
+| QUAL 30, DP 10 | indel | 95.00% | 100.00% |
+| QUAL 30, DP 10 | all | **96.86%** | **100.00%** |
+
+Indels are recovered a little less often than substitutions, which is
+expected: an indel has to survive alignment before it can be called, and reads
+spanning one carry a gap the aligner may place slightly differently.
+
+**The filter costs more than it gains here.** It removes 2 false positives and
+18 true ones. On this data the conventional `QUAL>=30 && INFO/DP>=10` is
+stricter than it needs to be, and that is worth knowing: on the real sample the
+same filter removed 54% of calls, which cannot be read as removing 54% noise.
+The thresholds stay as they are, because they are the conventional starting
+point and the benchmark is what tells you the price.
+
+**What the benchmark does not say.** The simulator models uniform coverage, a
+fragment length distribution, and a per base error rate that worsens along the
+read in step with the quality string it writes. It does not model PCR
+duplicates, GC bias, adapter contamination, instrument specific error
+patterns, or any divergence between sample and reference beyond the planted
+sites. These numbers are therefore a ceiling on accuracy, not a prediction of
+accuracy on real data.
+
+Comparing two VCFs is not a text diff, because the same indel can be written
+more than one way. Both files are passed through `bcftools norm` to left align
+indels and split multiallelic records before `bcftools isec` intersects them.
+
 ## The chromosome I enrichment, resolved
 
-Three steps, each cheap, each ruling something out.
+The benchmark above refuted the explanation this README first gave. Three
+further steps, each cheap and each ruling something out, replace it.
 
 **Where the calls sit.** The 49 calls on chromosome I are not spread across it
 and are not at the telomeres. Binned, they form two spikes. Checking the
@@ -228,75 +279,32 @@ smallest chromosome. They are reported, and so is the raised depth, because a
 variant list from a repeat-rich gene deserves the caveat either way. What is
 no longer claimed is that they are a mapping artefact.
 
-## Benchmark: what the DNA arm actually gets right
-
-The RNA arm has a positive control, the deleted gene that must vanish and
-does. The DNA arm had none: it produced 226 variants with no way to say
-whether they were correct. A variant list nobody can check is not evidence
-that a caller works.
-
-The fix is to build data whose answer is known. `scripts/06_simulate_truth_set.py`
-plants 2,198 variants into the reference at recorded positions, 1,998 single
-base substitutions and 200 insertions and deletions of 1 to 10 bases, then
-simulates 1.8 million read pairs at 30x from the altered genome. Chromosome I
-and the mitochondrial genome are deliberately left untouched, so any call
-there is a false positive by construction.
-
-The reads then go through the DNA arm with nothing changed. `03_dna_align_call.sh`
-takes the sample name and paths from the environment, so the benchmark runs
-the same code as the real sample rather than a copy of it.
-
-| filter | class | recall | precision |
-|:--|:--|--:|--:|
-| none | SNV | 97.90% | 99.90% |
-| none | indel | 95.50% | 100.00% |
-| none | all | 97.68% | 99.91% |
-| QUAL 30, DP 10 | SNV | 97.05% | 100.00% |
-| QUAL 30, DP 10 | indel | 95.00% | 100.00% |
-| QUAL 30, DP 10 | all | **96.86%** | **100.00%** |
-
-Indels are recovered a little less often than substitutions, which is
-expected: an indel has to survive alignment before it can be called, and reads
-spanning one carry a gap the aligner may place slightly differently.
-
-**The filter costs more than it gains here.** It removes 2 false positives and
-18 true ones. On this data the conventional `QUAL>=30 && INFO/DP>=10` is
-stricter than it needs to be, and that is worth knowing: on the real sample the
-same filter removed 54% of calls, which cannot be read as removing 54% noise.
-The thresholds stay as they are, because they are the conventional starting
-point and the benchmark is what tells you the price.
-
-**What the benchmark does not say.** The simulator models uniform coverage, a
-fragment length distribution, and a per base error rate that worsens along the
-read in step with the quality string it writes. It does not model PCR
-duplicates, GC bias, adapter contamination, instrument specific error
-patterns, or any divergence between sample and reference beyond the planted
-sites. These numbers are therefore a ceiling on accuracy, not a prediction of
-accuracy on real data.
-
-Comparing two VCFs is not a text diff, because the same indel can be written
-more than one way. Both files are passed through `bcftools norm` to left align
-indels and split multiallelic records before `bcftools isec` intersects them.
-
 ## Limits
 
 **One organism, small genome.** Every runtime here is a yeast runtime. The
 commands transfer to a human genome; the resource requirements do not.
 
 **No functional interpretation.** The RNA arm produces a tested gene list and
-stops. What those 2,026 genes do, and whether they are enriched for anything,
-needs GO or KEGG analysis that is not here. The variants are likewise
-unannotated: there is no VEP or SnpEff step, so the VCF says where the
-variants are and not what they hit.
+stops. What those 2,026 genes do is not asked here, and the obvious next step
+is not as simple as it looks: with 37% of the tested transcriptome moving, an
+overrepresentation test against a genome background will return almost every
+category as significant, because the foreground is a third of the background.
+A rank based method such as GSEA, or a restriction to the 358 genes past
+twofold, is the form that question has to take, and neither is done here. The
+variants are likewise unannotated: there is no VEP or SnpEff step, so the VCF
+says where the variants are and not what they hit.
 
-**Variant calling is not validated against truth.** There is no benchmark
-callset for this strain here, so precision and recall are unknown. The
-chromosome I enrichment above is evidence that some calls are wrong, not a
-measurement of how many.
+**Accuracy is measured on simulated data, not on this strain.** The benchmark
+above gives 96.86% recall at 100% precision, but on reads generated from the
+reference with known changes planted in. There is no gold standard callset for
+this strain, so the numbers describe the pipeline under favourable conditions
+rather than its performance on the real sample. A measurement with a stated
+scope beats no measurement, and its scope is stated.
 
 **Filters are conventional, not tuned.** `QUAL>=30` and `DP>=10` are starting
-thresholds. They remove 54% of raw calls, and nothing here establishes that
-the 45% kept are right.
+thresholds, kept as they are. The benchmark prices them: on simulated data
+they remove 2 false calls and 18 true ones. On the real sample they remove 54%
+of raw calls, and what that 54% consists of is still unknown.
 
 **One lane per replicate.** The source study sequenced each culture over seven
 lanes. Using one keeps the download small at the cost of depth.
