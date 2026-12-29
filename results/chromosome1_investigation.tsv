@@ -1,0 +1,16 @@
+measure	value
+calls total	226
+calls on chromosome I	49
+calls inside FLO1 or FLO9	42
+FLO gene span bp	15317
+FLO share of genome pct	0.126
+FLO share of calls pct	18.6
+chromosome I calls outside FLO	7
+chromosome I share of calls excluding FLO pct	3.1
+chromosome I share of genome pct	1.9
+FLO9 median allele fraction	0.94
+other calls median allele fraction	1.00
+simulated recall background pct	97.7
+simulated recall subtelomeric pct	76.2
+simulated depth at diverged FLO9 copy	51.3
+simulated depth at control region	29.8

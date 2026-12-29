@@ -161,27 +161,72 @@ Setting `--ploidy 1` removes 121 of the 347 calls.
 1.9%, and carries 22% of the calls under either calling: more than a tenfold
 enrichment that survives the ploidy correction.
 
-The first explanation reached for was mismapping: yeast subtelomeres are dense
-with repeated gene families, chromosome I is small and largely subtelomeric,
-so reads from elsewhere might pile up there and generate spurious calls. The
-benchmark below was built partly to test that, and **it does not support it.**
-With nothing planted on chromosome I, the pipeline called nothing there, and
-of 3,494,036 reads passing the MAPQ 20 threshold only 16 landed on the wrong
-contig, none of them on chromosome I.
-
-So mismapping of reads that match the reference does not happen at this
-threshold, and cannot be what produces the enrichment. What the simulation
-does not reproduce is divergence: the simulated sample is the reference plus
-2,198 planted changes, whereas a real strain differs from S288C substantially,
-and it differs most in exactly the subtelomeric regions that make up much of
-chromosome I. That leaves two explanations the benchmark cannot separate.
-The enrichment may be genuine variation concentrated where real strains
-actually diverge, or mismapping that only begins once reads stop matching the
-reference. Telling them apart needs the real reads examined by region and
-mapping quality, which is not done here. The enrichment is reported rather
-than hidden either way.
+This was first put down to mismapping, on the reasoning that chromosome I is
+small and largely subtelomeric and that yeast subtelomeres are dense with
+repeated gene families. That explanation is wrong, and the section below
+replaces it.
 
 ![Allele fractions and the chromosome I enrichment](figures/02_dna_ploidy_and_mapping.png)
+
+## The chromosome I enrichment, resolved
+
+Three steps, each cheap, each ruling something out.
+
+**Where the calls sit.** The 49 calls on chromosome I are not spread across it
+and are not at the telomeres. Binned, they form two spikes. Checking the
+annotation at those coordinates names them: 35 calls inside `FLO9` at 24 kb
+and 7 inside `FLO1` at 203 kb, which is 42 of the 49.
+
+`FLO1`, `FLO5`, `FLO9` and `FLO10` are the four flocculin genes. They are long,
+internally repetitive, similar to one another, and among the most variable
+genes in the yeast genome, differing between strains in both sequence and
+tandem repeat copy number. Two of the four sit on chromosome I, which is the
+smallest chromosome. That is the whole of the enrichment:
+
+| | share of genome | share of calls |
+|:--|--:|--:|
+| the four FLO genes | 0.13% | 18.6% |
+| chromosome I, all calls | 1.9% | 21.7% |
+| chromosome I, FLO genes excluded | 1.9% | 3.1% |
+
+Take out two genes and an elevenfold enrichment becomes 1.6 fold. The
+enrichment was never a property of chromosome I.
+
+**Whether those calls are real.** A repeat-rich gene attracting reads from its
+paralogs would show it in the allele fraction: reads from two sources mixing at
+one locus give intermediate fractions, around 0.5. The `FLO9` calls have a
+median allele fraction of 0.94 with a median QUAL of 228. Nearly every read
+carries the alternative allele, so these are genuine differences between this
+strain's `FLO9` and the reference copy, not reads arriving from elsewhere. They
+do sit slightly below the 1.00 median of every other call, which is consistent
+with a small paralogous contribution on top of real divergence, and the depth
+there is 51x against a genome median of 31x, so the locus is carrying more
+sequence than one clean copy.
+
+**Whether subtelomeric divergence could have done it.** Tested directly by
+`scripts/08_simulate_divergence.py`, which plants dense divergence in the 25 kb
+at both ends of every chromosome, and separately adds a 3% diverged extra copy
+of `FLO9` that exists in the sample and not in the reference.
+
+Dense subtelomeric divergence produced no false calls at all. It produced
+missing ones: 76.2% of planted subtelomeric variants were recovered against
+97.7% of background variants. Divergence in repeat-rich regions costs
+sensitivity, it does not manufacture variants.
+
+The diverged extra copy reproduced the depth signature closely, 51.3x against
+29.8x in a control region where the real locus shows 51x against 31x. It
+produced 17 candidate calls, every one of which failed the QUAL 30 filter,
+because a 50/50 mixture of two sequences is exactly what a haploid model
+cannot call confidently. That is the signature the real `FLO9` calls do not
+have.
+
+![The chromosome I investigation](figures/04_chromosome1_investigation.png)
+
+**What this leaves.** The calls on `FLO9` and `FLO1` look like real sequence
+divergence in a gene family known to vary between strains, sitting on the
+smallest chromosome. They are reported, and so is the raised depth, because a
+variant list from a repeat-rich gene deserves the caveat either way. What is
+no longer claimed is that they are a mapping artefact.
 
 ## Benchmark: what the DNA arm actually gets right
 
@@ -229,14 +274,6 @@ patterns, or any divergence between sample and reference beyond the planted
 sites. These numbers are therefore a ceiling on accuracy, not a prediction of
 accuracy on real data.
 
-```
-scripts/06_simulate_truth_set.py     plant variants, simulate reads
-scripts/07_benchmark_calls.sh        normalise, intersect, score
-results/benchmark_truth.vcf          the planted answer
-results/benchmark_metrics.tsv        recall and precision by class
-results/benchmark_mismapping.tsv     reads landing on the wrong contig
-```
-
 Comparing two VCFs is not a text diff, because the same indel can be written
 more than one way. Both files are passed through `bcftools norm` to left align
 indels and split multiallelic records before `bcftools isec` intersects them.
@@ -278,6 +315,11 @@ scripts/
   03_dna_align_call.sh         DNA arm
   04_summarise.py              tables and figures
   05_differential_expression.R DESeq2, snf2 against wild type
+  ngs_sim.py                   shared pieces of the two simulators
+  06_simulate_truth_set.py     plant variants, simulate reads
+  07_benchmark_calls.sh        normalise, intersect, score
+  08_simulate_divergence.py    subtelomeric divergence and a diverged paralog
+  09_divergence_figure.py      the chromosome I figure and table
 results/
   rna_gene_counts.tsv          7,127 genes x 6 samples
   rna_qc_summary.tsv           per-sample trimming, alignment, assignment
@@ -287,6 +329,11 @@ results/
   dna_variant_summary.tsv      diploid against haploid calling
   yGR1645.filtered.vcf.gz      default diploid calling
   yGR1645.haploid.filtered.vcf.gz
+  benchmark_truth.vcf          answer key for the accuracy benchmark
+  benchmark_metrics.tsv        recall and precision by class
+  benchmark_mismapping.tsv     reads landing on the wrong contig
+  divergence_truth.vcf         answer key for the divergence test
+  chromosome1_investigation.tsv   the numbers behind figure 04
 figures/
 environment.yml
 ```

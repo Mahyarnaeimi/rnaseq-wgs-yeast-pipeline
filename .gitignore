@@ -17,3 +17,6 @@ __pycache__/
 results/benchmark_truth.vcf.gz
 results/benchmark_truth.vcf.gz.csi
 results/sim.*
+results/div.*
+results/divergence_truth.vcf.gz
+results/divergence_truth.vcf.gz.csi
